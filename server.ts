@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { Request, Response } from 'express';
+import http from 'http';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
@@ -560,11 +561,17 @@ app.post('/api/payments/verify', (req: Request, res: Response) => {
 
 // ─── Vite Dev Middleware / Production Static Serve ─────────────────────────
 async function start() {
+  const httpServer = http.createServer(app);
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: { server: httpServer },
+        allowedHosts: true,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -582,7 +589,7 @@ async function start() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`SACE English LMS server running on http://localhost:${PORT}`);
   });
 }
