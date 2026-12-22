@@ -1,0 +1,277 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private student, trainer, or administrator profile with onboarding preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "mobile": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["student", "trainer", "admin"] },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2", "Unassessed"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "learningGoals": { "type": "string", "maxLength": 500 },
+        "targetOutcome": { "type": "string", "maxLength": 200 },
+        "examInterest": { "type": "string", "enum": ["IELTS", "PTE", "Both", "General English"] },
+        "preferredSchedule": { "type": "string", "maxLength": 80 },
+        "preferredFormat": { "type": "string", "maxLength": 80 },
+        "dailyMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "cefrLevel", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "TrainerProfile": {
+      "title": "Trainer Profile",
+      "description": "Public directory profile for an independent or SACE faculty trainer. No personal email/phone PII.",
+      "type": "object",
+      "properties": {
+        "trainerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 120 },
+        "bio": { "type": "string", "maxLength": 1200 },
+        "specialties": { "type": "string", "maxLength": 240 },
+        "experienceYears": { "type": "number" },
+        "qualifications": { "type": "string", "maxLength": 240 },
+        "verificationStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "isInstitutional": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trainerId", "ownerUid", "displayName", "title", "bio", "verificationStatus", "isInstitutional", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Institutional SACE or approved independent trainer course.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 220 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "enum": ["sace", "trainer"] },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "trainerName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "level": { "type": "string", "maxLength": 40 },
+        "durationWeeks": { "type": "number" },
+        "lessonCount": { "type": "number" },
+        "priceAud": { "type": "number" },
+        "isFree": { "type": "boolean" },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "approvalStatus": { "type": "string", "enum": ["draft", "pending", "approved", "rejected"] },
+        "completionThresholdPct": { "type": "number" },
+        "outcomes": { "type": "string", "maxLength": 1200 },
+        "curriculumJson": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "title", "description", "source", "ownerUid", "trainerName", "level", "durationWeeks", "lessonCount", "priceAud", "isFree", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrolment record tied to a course and payment status.",
+      "type": "object",
+      "properties": {
+        "enrollmentId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 140 },
+        "paymentStatus": { "type": "string", "enum": ["free", "pending_payment", "verified", "rejected"] },
+        "amountAud": { "type": "number" },
+        "paymentRef": { "type": "string", "maxLength": 160 },
+        "progressPct": { "type": "number" },
+        "completedCount": { "type": "number" },
+        "totalLessons": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enrollmentId", "userId", "courseId", "courseTitle", "paymentStatus", "amountAud", "progressPct", "completedCount", "totalLessons", "status", "enrolledAt", "updatedAt"]
+    },
+    "LessonProgress": {
+      "title": "Lesson Progress",
+      "description": "Individual lesson completion, quiz result, and classwork submission.",
+      "type": "object",
+      "properties": {
+        "progressId": { "type": "string", "maxLength": 180 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "completed": { "type": "boolean" },
+        "quizScore": { "type": "number" },
+        "classworkResponse": { "type": "string", "maxLength": 4000 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["progressId", "userId", "courseId", "lessonId", "completed", "updatedAt"]
+    },
+    "PlannerTask": {
+      "title": "Planner Task",
+      "description": "Daily and weekly learning task for a student.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["Lesson", "Speaking", "Pronunciation", "Reading", "Listening", "Writing", "Grammar", "Vocabulary", "Exam Prep", "Assignment"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "durationMinutes": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["auto", "student", "trainer"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "userId", "title", "category", "dueDate", "durationMinutes", "completed", "source", "createdAt", "updatedAt"]
+    },
+    "AssessmentResult": {
+      "title": "Assessment Result",
+      "description": "Initial English proficiency assessment attempt and estimated CEFR outcome.",
+      "type": "object",
+      "properties": {
+        "assessmentId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "overallPct": { "type": "number" },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "grammarPct": { "type": "number" },
+        "vocabularyPct": { "type": "number" },
+        "readingPct": { "type": "number" },
+        "listeningPct": { "type": "number" },
+        "writingPct": { "type": "number" },
+        "speakingPct": { "type": "number" },
+        "strengths": { "type": "string", "maxLength": 1000 },
+        "improvements": { "type": "string", "maxLength": 1000 },
+        "recommendation": { "type": "string", "maxLength": 1000 },
+        "isAiEstimate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assessmentId", "userId", "overallPct", "cefrLevel", "grammarPct", "vocabularyPct", "readingPct", "listeningPct", "writingPct", "speakingPct", "isAiEstimate", "createdAt"]
+    },
+    "PracticeSession": {
+      "title": "Practice Session",
+      "description": "English Practice Lab session log and feedback.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "module": { "type": "string", "enum": ["Talk", "Speak", "Pronunciation", "Read", "Listen", "Write", "Grammar", "Vocabulary"] },
+        "promptTitle": { "type": "string", "maxLength": 180 },
+        "scoreLabel": { "type": "string", "maxLength": 80 },
+        "performancePct": { "type": "number" },
+        "feedbackSummary": { "type": "string", "maxLength": 2000 },
+        "corrections": { "type": "string", "maxLength": 2000 },
+        "isAiEstimate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "userId", "module", "promptTitle", "scoreLabel", "isAiEstimate", "createdAt"]
+    },
+    "MockExamAttempt": {
+      "title": "Mock Exam Attempt",
+      "description": "IELTS or PTE mock examination result (always labeled as mock/estimated).",
+      "type": "object",
+      "properties": {
+        "attemptId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "examType": { "type": "string", "enum": ["IELTS", "PTE"] },
+        "testTitle": { "type": "string", "maxLength": 140 },
+        "overallScore": { "type": "number" },
+        "listeningScore": { "type": "number" },
+        "readingScore": { "type": "number" },
+        "writingScore": { "type": "number" },
+        "speakingScore": { "type": "number" },
+        "feedbackSummary": { "type": "string", "maxLength": 2500 },
+        "strengths": { "type": "string", "maxLength": 1000 },
+        "improvements": { "type": "string", "maxLength": 1000 },
+        "isMockEstimate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["attemptId", "userId", "examType", "testTitle", "overallScore", "listeningScore", "readingScore", "writingScore", "speakingScore", "isMockEstimate", "createdAt"]
+    },
+    "AssignmentSubmission": {
+      "title": "Assignment Submission",
+      "description": "Student classwork or assignment submission for trainer/admin review.",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "assignmentTitle": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["submitted", "reviewed"] },
+        "gradeLabel": { "type": "string", "maxLength": 60 },
+        "trainerFeedback": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["submissionId", "userId", "studentName", "courseId", "assignmentTitle", "content", "status", "createdAt", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Verifiable SACE Assessment, Course Completion, or Mock Exam Certificate.",
+      "type": "object",
+      "properties": {
+        "certificateId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["assessment", "course", "mock_exam"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "detail": { "type": "string", "maxLength": 300 },
+        "scoreSummary": { "type": "string", "maxLength": 160 },
+        "issueDate": { "type": "string", "maxLength": 24 },
+        "signatory": { "type": "string", "maxLength": 120 },
+        "isEstimate": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certificateId", "userId", "studentName", "type", "title", "detail", "scoreSummary", "issueDate", "signatory", "isEstimate", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "Contact Message",
+      "description": "Public inquiry sent from the SACE Contact page.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "topic": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "name", "email", "topic", "message", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Administrative action log for trainer verification, course approvals, and payments.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetId": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "actorUid", "action", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": "UserProfile", "description": "Admin role marker documents." },
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profiles and onboarding settings." },
+    "/trainerProfiles/{trainerId}": { "schema": { "$ref": "#/entities/TrainerProfile" }, "description": "Public trainer directory entries without personal PII." },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Institutional and trainer courses." },
+    "/enrollments/{enrollmentId}": { "schema": { "$ref": "#/entities/Enrollment" }, "description": "Student enrolments." },
+    "/lessonProgress/{progressId}": { "schema": { "$ref": "#/entities/LessonProgress" }, "description": "Lesson completion and classwork records." },
+    "/plannerTasks/{taskId}": { "schema": { "$ref": "#/entities/PlannerTask" }, "description": "Student daily planner tasks." },
+    "/assessments/{assessmentId}": { "schema": { "$ref": "#/entities/AssessmentResult" }, "description": "Initial proficiency assessment results." },
+    "/practiceSessions/{sessionId}": { "schema": { "$ref": "#/entities/PracticeSession" }, "description": "Practice Lab session history." },
+    "/mockAttempts/{attemptId}": { "schema": { "$ref": "#/entities/MockExamAttempt" }, "description": "IELTS and PTE mock examination attempts." },
+    "/assignmentSubmissions/{submissionId}": { "schema": { "$ref": "#/entities/AssignmentSubmission" }, "description": "Course assignment submissions." },
+    "/certificates/{certificateId}": { "schema": { "$ref": "#/entities/Certificate" }, "description": "Verifiable certificates (public get by exact ID only)." },
+    "/contactMessages/{messageId}": { "schema": { "$ref": "#/entities/ContactMessage" }, "description": "Public contact form inquiries (admin read only)." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Admin audit trail." }
+  }
+}

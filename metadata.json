@@ -1,0 +1,6 @@
+{
+  "name": "SACE English LMS",
+  "description": "Official-inspired English Learning Management System for South Australian College of English with proficiency assessment, structured courses, daily planner, AI Practice Lab, IELTS/PTE mock exams, and verifiable certificates.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
