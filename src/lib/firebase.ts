@@ -16,8 +16,9 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const ADMIN_EMAIL = 'connectadmissions.app@gmail.com';
+export const ADMIN_EMAIL = 'akadnan2605@gmail.com';
 
 export enum OperationType {
   CREATE = 'create',

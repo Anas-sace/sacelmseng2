@@ -30,7 +30,7 @@ service cloud.firestore {
 
     function isSuperAdminEmail() {
       return isSignedIn()
-        && request.auth.token.email == 'connectadmissions.app@gmail.com'
+        && request.auth.token.email == 'akadnan2605@gmail.com'
         && request.auth.token.email_verified == true;
     }
 

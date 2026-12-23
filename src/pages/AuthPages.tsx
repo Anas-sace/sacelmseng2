@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2, ArrowRight, AlertTriangle, Copy, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   auth,
@@ -15,12 +15,136 @@ import {
 } from '../lib/store';
 import { SaceCricosEmblem } from '../components/BrandMark';
 
+interface AuthErrorState {
+  kind: 'generic' | 'unauthorized-domain';
+  message: string;
+  hostname?: string;
+}
+
+function mapGoogleAuthError(err: unknown): AuthErrorState {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+
+  if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+    return {
+      kind: 'unauthorized-domain',
+      hostname,
+      message: `This domain (${hostname}) is not authorized in Firebase Authentication. Add it in Firebase Console → Authentication → Settings → Authorized domains.`,
+    };
+  }
+
+  if (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/cancelled-popup-request' ||
+    msg.includes('auth/popup-blocked') ||
+    msg.includes('auth/cancelled-popup-request')
+  ) {
+    return {
+      kind: 'generic',
+      message:
+        'Sign-in popup was blocked in this embedded preview. Please open the preview in a new tab to continue with Google, or use Email & Password sign-in below.',
+    };
+  }
+
+  if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed')) {
+    return {
+      kind: 'generic',
+      message: 'Sign-in popup was closed. Please try again.',
+    };
+  }
+
+  return {
+    kind: 'generic',
+    message: msg || 'Google sign-in could not be completed. Please try again.',
+  };
+}
+
+const AuthErrorBanner: React.FC<{ error: AuthErrorState }> = ({ error }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!error.hostname) return;
+    try {
+      await navigator.clipboard.writeText(error.hostname);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback copy via temporary input
+      const input = document.createElement('input');
+      input.value = error.hostname;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  if (error.kind === 'unauthorized-domain') {
+    return (
+      <div
+        role="alert"
+        className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 leading-relaxed"
+      >
+        <div className="flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-amber-900">Domain not authorized for Google Sign-In</p>
+            <p className="mt-1 text-amber-900/90">
+              This domain (<span className="font-mono font-medium break-all">{error.hostname}</span>) is not authorized in Firebase Authentication. Add it in{' '}
+              <span className="font-medium">Firebase Console → Authentication → Settings → Authorized domains</span>.
+            </p>
+            {error.hostname && (
+              <div className="mt-2.5 flex items-center gap-2">
+                <code className="flex-1 truncate rounded-md border border-amber-200 bg-white px-2.5 py-1 font-mono text-[11px] text-[#1C1524]">
+                  {error.hostname}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100/70 transition-colors shrink-0"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy Domain
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="alert"
+      className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 leading-relaxed"
+    >
+      {error.message}
+    </div>
+  );
+};
+
 export const LoginPage: React.FC = () => {
   const { navigate, showToast } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthErrorState | null>(null);
 
   const routeAfterAuth = async (uid: string) => {
     try {
@@ -52,8 +176,7 @@ export const LoginPage: React.FC = () => {
         navigate({ view: 'onboarding' });
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google sign-in was cancelled.';
-      setError(msg.includes('popup-closed') ? 'Sign-in popup was closed. Please try again.' : msg);
+      setError(mapGoogleAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -70,9 +193,16 @@ export const LoginPage: React.FC = () => {
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('operation-not-allowed')) {
-        setError('Email/Password sign-in is not yet enabled in Firebase Console. Use Continue with Google below for instant sign-in.');
+        setError({
+          kind: 'generic',
+          message:
+            'Email/Password sign-in is not yet enabled in Firebase Console. Use Continue with Google below for instant sign-in.',
+        });
       } else {
-        setError('Invalid email or password. Please check your credentials or continue with Google.');
+        setError({
+          kind: 'generic',
+          message: 'Invalid email or password. Please check your credentials or continue with Google.',
+        });
       }
     } finally {
       setLoading(false);
@@ -93,11 +223,7 @@ export const LoginPage: React.FC = () => {
           <SaceCricosEmblem className="h-14 w-auto object-contain shrink-0" />
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 leading-relaxed">
-            {error}
-          </div>
-        )}
+        {error && <AuthErrorBanner error={error} />}
 
         <button
           type="button"
@@ -170,7 +296,7 @@ export const RegisterPage: React.FC = () => {
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthErrorState | null>(null);
 
   const handleGoogle = async () => {
     setError(null);
@@ -195,8 +321,8 @@ export const RegisterPage: React.FC = () => {
       } else {
         navigate({ view: 'onboarding' });
       }
-    } catch {
-      setError('Google sign-in was cancelled. Please try again.');
+    } catch (err) {
+      setError(mapGoogleAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -206,7 +332,7 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError({ kind: 'generic', message: 'Password must be at least 6 characters.' });
       return;
     }
     setLoading(true);
@@ -220,9 +346,16 @@ export const RegisterPage: React.FC = () => {
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('operation-not-allowed')) {
-        setError('Email/Password registration is not yet enabled in Firebase Console. Click Continue with Google above for instant verified sign-up.');
+        setError({
+          kind: 'generic',
+          message:
+            'Email/Password registration is not yet enabled in Firebase Console. Click Continue with Google above for instant verified sign-up.',
+        });
       } else {
-        setError('Could not register with those details. Try Continue with Google above.');
+        setError({
+          kind: 'generic',
+          message: 'Could not register with those details. Try Continue with Google above.',
+        });
       }
     } finally {
       setLoading(false);
@@ -245,11 +378,7 @@ export const RegisterPage: React.FC = () => {
           <SaceCricosEmblem className="h-14 w-auto object-contain shrink-0" />
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 leading-relaxed">
-            {error}
-          </div>
-        )}
+        {error && <AuthErrorBanner error={error} />}
 
         <button
           type="button"
